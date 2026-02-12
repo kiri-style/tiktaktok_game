@@ -1,0 +1,60 @@
+Project Report: Implementation of a Network Protocol for UTTT with Game State Hashing
+1. Introduction
+This report outlines the implementation of a network communication protocol for the game "Ultimate Tic-Tac-Toe" (UTTT). The project includes managing game states, transmitting them between a client and a server, and using SHA-3 224 hashing to ensure the integrity of the exchanged data.
+
+2. Communication Protocol
+The defined protocol relies on several types of requests exchanged between the server and the client. These requests are used to synchronize game states, signal errors, and confirm actions. The following messages are utilized:
+
+req_play: UTTT/1.0 PLAY [Position] [State of play]\n
+req_STATE_PLAY: UTTT/1.0 404 STATE_PLAY [Position] [previous state of play]\n
+req_bad_request: UTTT/1.0 405 BAD_REQUEST\n
+req_end: UTTT/1.0 END\n
+req_win: UTTT/1.0 WIN [Player who wins]\n
+req_fatal_error: UTTT/1.0 406 FATAL_ERROR\n
+req_ACK: UTTT/1.0 ACK [state of play]\n
+3. Implementation Details
+3.1. Utility Functions
+input_list(prompt): Reads user input and transforms it into a list.
+send_data(sock, data): Serializes and sends data over a socket.
+recv_data(sock): Receives and deserializes data from a socket.
+3.2. Server
+The server function manages connections, receives and sends messages, and handles reconnections. It waits for client connections, handles game state updates, and sends appropriate responses based on the client's requests.
+
+3.3. Client
+The client function manages connection to the server, sending and receiving messages, and allows the user to interact with the server. It connects to the server, sends game state updates, and handles server responses.
+
+3.4. Packet Management Functions
+knowledge(sender, L): Hashes the game state, sends an ACK verification message.
+choose(message, sender): Manages different actions based on the message.
+win(socket, data): Sends a win packet.
+close(socket): Closes the connection.
+play_packet(position, state): Creates a play packet.
+state_err_packet(position, p_state): Creates a state error packet.
+win_packet(data): Creates a win packet.
+bad_request(sender): Sends a bad request packet.
+state_play(sender, packet): Sends a state play packet.
+end(sender): Sends an end connection packet.
+fatal_error(sender): Sends a fatal error packet.
+request_end(socket): Sends a request to end the connection.
+keep_alive(socket): Periodically sends a keep-alive message.
+3.5. Hashing Game States
+Hashing is used to verify the integrity of game states. The SHA-3 224 function from the hashlib module generates hashes for game states.
+
+import hashlib
+
+def hash_state(state):
+    m = hashlib.sha3_224()
+    state_bytes = state.encode('utf-8')
+    m.update(state_bytes)
+    return m.hexdigest()
+
+def knowledge(sender, L):
+    try:
+        hashed_state = hash_state(L)
+        data = req_ACK + " " + hashed_state + "\n"
+        send_data(sender, data)
+        print("ACK packet with hashed state sent:", data)
+    except Exception as e:
+        print("An error occurred while sending the ACK packet:", e)
+4. Conclusion
+This project presents a complete implementation of a communication protocol for the UTTT game, including connection management, game state transmission, and the use of cryptography to ensure data integrity. This protocol can be extended and improved to include more features and better error handling.
